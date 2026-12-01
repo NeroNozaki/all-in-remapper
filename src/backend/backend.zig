@@ -1,6 +1,6 @@
 const builtin = @import("builtin");
 
-const backend = switch(builtin.os.tag) {
+const backend = switch (builtin.os.tag) {
     .linux => @import("linux.zig"),
     .windows => @import("windows.zig"),
     else => @compileError("unsupported os."),
@@ -8,4 +8,4 @@ const backend = switch(builtin.os.tag) {
 
 pub const InputDevice = backend.InputDevice;
 pub const Monitor = backend.Monitor;
-pub const input_directory = backend.input_directory;
+pub const listDevices = backend.listDevices;

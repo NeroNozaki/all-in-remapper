@@ -37,10 +37,17 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{
             .{
-                .name = "backend",
-                .module = backend_module,
+                .name = "device",
+                .module = device_module,
             },
+        },
+    });
 
+    const monitor_cmd_module = b.createModule(.{
+        .root_source_file = b.path("src/commands/monitor.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
             .{
                 .name = "device",
                 .module = device_module,
@@ -57,6 +64,11 @@ pub fn build(b: *std.Build) void {
                 .name = "devices",
                 .module = devices_cmd_module,
             },
+
+            .{
+                .name = "monitor",
+                .module = monitor_cmd_module,
+            },
         },
     });
 
@@ -66,27 +78,17 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
-            .imports = &.{
-                .{
-                    .name = "backend",
-                    .module = backend_module,
-                },
-
-                .{
-                    .name = "device",
-                    .module = device_module,
-                },
-
-                .{
-                    .name = "cmd",
-                    .module = cmd_module,
-                }
-            },
+            .imports = &.{ .{
+                .name = "backend",
+                .module = backend_module,
+            }, .{
+                .name = "device",
+                .module = device_module,
+            }, .{
+                .name = "cmd",
+                .module = cmd_module,
+            } },
         }),
-    });
-
-    exe.root_module.linkSystemLibrary("c", .{
-        .preferred_link_mode = .static,
     });
 
     const options = b.addOptions();
@@ -94,8 +96,8 @@ pub fn build(b: *std.Build) void {
 
     exe.root_module.addOptions("build_options", options);
 
-    b.installArtifact(exe);
-
+    const install = b.addInstallArtifact(exe, .{});
+    b.getInstallStep().dependOn(&install.step);
 
     const run_step = b.step("run", "Run the program");
 
@@ -103,4 +105,10 @@ pub fn build(b: *std.Build) void {
     run_step.dependOn(&run_cmd.step);
     run_cmd.step.dependOn(b.getInstallStep());
     run_cmd.addPassthruArgs();
+
+    const message = b.addSystemCommand(&.{"echo", "program compiled sucessfully ^_^"});
+
+    message.step.dependOn(&install.step);
+
+    b.getInstallStep().dependOn(&message.step);
 }
