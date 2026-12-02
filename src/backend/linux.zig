@@ -15,6 +15,7 @@ pub const InputDevice = struct {
     id: ?c.input_id,
     phys: ?[]const u8,
     file: ?Io.File = null,
+    kind: Kind = .unknown,
 
     pub fn init(allocator: Allocator, io: Io, device_entry: std.Io.Dir.Entry) !Self {
         if (device_entry.kind != .character_device) return error.NotCharacterDevice;
@@ -53,7 +54,26 @@ pub const InputDevice = struct {
             .path = path,
             .id = id,
             .phys = phys,
+            .kind = getKind(file),
         };
+    }
+
+    fn getKind(file: Io.File) Kind {
+        const EvSet = std.bit_set.Array(usize, @intCast(c.EV_MAX+1));
+        const KeySet = std.bit_set.Array(usize, @intCast(c.KEY_MAX+1));
+        var ev_set: EvSet = .empty;
+        var key_set: KeySet = .empty;
+
+        _ = linux.ioctl(file.handle, c.EVIOCGBIT(0, @sizeOf(EvSet)), @intFromPtr(&ev_set));
+        _ = linux.ioctl(file.handle, c.EVIOCGBIT(c.EV_KEY, @sizeOf(KeySet)), @intFromPtr(&key_set));
+
+        if (ev_set.isSet(c.EV_KEY) and key_set.isSet(c.KEY_A) and key_set.isSet(c.KEY_Z)) {
+            return .keyboard;
+        } else if (ev_set.isSet(c.EV_ABS) or ev_set.isSet(c.EV_REL)) {
+            return .pointer;
+        }
+
+        return .unknown;
     }
 
     pub fn deinit(this: *Self, allocator: Allocator, io: Io) void {
@@ -182,4 +202,10 @@ pub const Monitor = struct {
             }
         }
     }
+};
+
+pub const Kind = enum {
+    unknown,
+    keyboard,
+    pointer,
 };

@@ -9,3 +9,4 @@ const backend = switch (builtin.os.tag) {
 pub const InputDevice = backend.InputDevice;
 pub const Monitor = backend.Monitor;
 pub const listDevices = backend.listDevices;
+pub const Kind = backend.Kind;
