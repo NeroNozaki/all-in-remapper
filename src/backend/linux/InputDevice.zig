@@ -11,7 +11,7 @@ const Self = @This();
 
 name: ?[]const u8,
 path: []const u8,
-id: ?c.input_id,
+id:   ?c.input_id,
 phys: ?[]const u8,
 file: ?Io.File = null,
 kind: Kind = .unknown,
@@ -35,10 +35,10 @@ pub fn init(allocator: Allocator, io: Io, device_entry: std.Io.Dir.Entry) !Self 
         name = try allocator.dupe(u8, std.mem.sliceTo(buf[0..result], 0));
     }
 
-    var id: ?c.input_id = null;
+    var hardware_id: ?c.input_id = null;
     var value: c.input_id = undefined;
     result = linux.ioctl(file.handle, c.EVIOCGID, @intFromPtr(&value));
-    if (linux.errno(result) == .SUCCESS) id = value;
+    if (linux.errno(result) == .SUCCESS) hardware_id = value;
 
     var phys: ?[]const u8 = null;
     errdefer if (phys) |p| allocator.free(p);
@@ -51,7 +51,7 @@ pub fn init(allocator: Allocator, io: Io, device_entry: std.Io.Dir.Entry) !Self 
     return .{
         .name = name,
         .path = path,
-        .id = id,
+        .id = hardware_id,
         .phys = phys,
         .kind = getKind(file),
     };

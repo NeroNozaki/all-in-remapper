@@ -5,11 +5,21 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const linux_input_module = b.createModule(.{
-        .root_source_file = b.path("src/include/linux_input.h.zig"),
+    const libevdev = b.addTranslateC(.{
+        .root_source_file = b.path("src/include/libevdev.h"),
         .target = target,
         .optimize = optimize,
     });
+    libevdev.linkSystemLibrary("libevdev", .{});
+    const libevdev_module = libevdev.addModule("libevdev");
+    _ = libevdev_module;
+
+    const linux_input = b.addTranslateC(.{
+        .root_source_file = b.path("src/include/linux_input.h"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const linux_input_module = linux_input.addModule("linux_input");
 
     const backend_module = b.createModule(.{
         .root_source_file = b.path("src/backend/backend.zig"),

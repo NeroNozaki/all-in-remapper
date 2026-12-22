@@ -11,8 +11,8 @@ const InputEvent = @import("InputEvent.zig");
 
 const input_directory = "/dev/input/";
 
-devices: []InputDevice,
-pollfds: []std.posix.pollfd,
+devices:    []InputDevice,
+pollfds:    []std.posix.pollfd,
 open_count: usize,
 
 pub fn init(allocator: Allocator, io: Io, devices: []InputDevice) !Self {

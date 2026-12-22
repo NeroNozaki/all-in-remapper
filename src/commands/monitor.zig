@@ -13,6 +13,19 @@ pub fn run(
     devices: []InputDevice,
 ) !void {
     _ = args;
+
+
+    const original = try std.posix.tcgetattr(std.Io.File.stdin().handle);
+    var quiet = original;
+    quiet.lflag.ECHO = false;
+    quiet.lflag.ECHONL = false;
+
+    try std.posix.tcsetattr(std.Io.File.stdin().handle, .NOW, quiet);
+
+    defer {
+        std.posix.tcsetattr(std.Io.File.stdin().handle, .NOW, quiet) catch {};
+    }
+
     var listener = device.Listener.init(allocator, io, devices) catch |err| {
         if (err == error.NoDevices) {
             try stdout.writeAll("no input devices available\n");
