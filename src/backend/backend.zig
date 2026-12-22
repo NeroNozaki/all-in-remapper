@@ -9,5 +9,6 @@ const backend = switch (builtin.os.tag) {
 pub const InputDevice = backend.InputDevice;
 pub const InputEvent = backend.InputEvent;
 pub const Listener = backend.Listener;
+pub const VirtualDevice = backend.VirtualDevice;
 pub const listDevices = backend.listDevices;
 pub const Kind = backend.Kind;

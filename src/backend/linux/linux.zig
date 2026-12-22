@@ -10,6 +10,7 @@ const input_directory = "/dev/input/";
 pub const InputDevice = @import("InputDevice.zig");
 pub const Listener = @import("Listener.zig");
 pub const InputEvent = @import("InputEvent.zig");
+pub const VirtualDevice = @import("VirtualDevice.zig");
 
 pub fn listDevices(allocator: Allocator, io: Io) ![]InputDevice {
     const dir = std.Io.Dir.openDirAbsolute(io, input_directory, .{

@@ -1,2 +1,9 @@
+const Self = @This();
 const std = @import("std");
-const c = @import("../../include/linux_input.h.zig");
+const device = @import("InputDevice.zig");
+const libevdev = @import("libevdev");
+
+kind: device.Kind,
+
+pub fn main() !void {
+}

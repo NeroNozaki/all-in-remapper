@@ -12,7 +12,6 @@ pub fn build(b: *std.Build) void {
     });
     libevdev.linkSystemLibrary("libevdev", .{});
     const libevdev_module = libevdev.addModule("libevdev");
-    _ = libevdev_module;
 
     const linux_input = b.addTranslateC(.{
         .root_source_file = b.path("src/include/linux_input.h"),
@@ -25,20 +24,29 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("src/backend/backend.zig"),
         .target = target,
         .optimize = optimize,
-        .imports = &.{.{
-            .name = "linux_input",
-            .module = linux_input_module,
-        }},
+        .imports = &.{
+            .{
+                .name = "linux_input",
+                .module = linux_input_module,
+            },
+
+            .{
+                .name = "libevdev",
+                .module = libevdev_module,
+            },
+        },
     });
 
     const device_module = b.createModule(.{
         .root_source_file = b.path("src/input/device.zig"),
         .target = target,
         .optimize = optimize,
-        .imports = &.{.{
+        .imports = &.{
+            .{
             .name = "backend",
             .module = backend_module,
-        }},
+            },
+        },
     });
 
     const devices_cmd_module = b.createModule(.{
@@ -82,23 +90,20 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    const exe_module = b.createModule(.{
+        .root_source_file = b.path("src/main.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    exe_module.addImport("backend", backend_module);
+    exe_module.addImport("device", device_module);
+    exe_module.addImport("cmd", cmd_module);
+    exe_module.addImport("libevdev", libevdev_module);
+
     const exe = b.addExecutable(.{
         .name = "air",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
-            .target = target,
-            .optimize = optimize,
-            .imports = &.{ .{
-                .name = "backend",
-                .module = backend_module,
-            }, .{
-                .name = "device",
-                .module = device_module,
-            }, .{
-                .name = "cmd",
-                .module = cmd_module,
-            } },
-        }),
+        .root_module = exe_module,
     });
 
     const options = b.addOptions();

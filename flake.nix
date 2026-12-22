@@ -20,5 +20,10 @@
         nativeBuildInputs = [ pkgs.zig pkgs.zls pkgs.zig.hook pkgs.pkg-config ];
         buildInputs = [ pkgs.libevdev ];
       };
+
+      devShells.${system}.default = pkgs.mkShell {
+        nativeBuildInputs = [ pkgs.zig pkgs.zls pkgs.zig.hook pkgs.pkg-config ];
+        buildInputs = [ pkgs.libevdev ];
+      };
     };
 }
