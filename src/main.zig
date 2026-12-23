@@ -1,17 +1,18 @@
 const std = @import("std");
 const backend = @import("backend");
-const device = @import("device");
 const help = @import("build_options").help_text;
 const cmd = @import("cmd");
 
 var debug_allocator = std.heap.DebugAllocator(.{}){};
 const dba = debug_allocator.allocator();
 const InputDevice = backend.InputDevice;
+const VirtualDevice = backend.VirtualDevice;
 
 const CommandType = enum {
     devices,
     monitor,
     unknown,
+    emit,
     @"test",
 };
 
@@ -40,6 +41,8 @@ pub fn main(init: std.process.Init) !void {
         command = .monitor;
     } else if (std.mem.eql(u8, args[0], "test")) {
         command = .@"test";
+    } else if (std.mem.eql(u8, args[0], "emit")) {
+        command = .emit;
     }
 
     if (command == .unknown) {
@@ -50,7 +53,7 @@ pub fn main(init: std.process.Init) !void {
 
     const command_args = args[1..];
 
-    const devices = try device.list(dba, io);
+    const devices = try backend.listDevices(dba, io);
     defer {
         for (devices) |*dev| dev.deinit(dba, io);
         dba.free(devices);
@@ -65,25 +68,14 @@ pub fn main(init: std.process.Init) !void {
             if (err == error.WriteFailed) return;
             return err;
         },
-        .@"test" => @"test"(devices),
+        .emit => cmd.emit.run(command_args, stdout) catch |err| {
+            if (err == error.WriteFailed) return;
+            return err;
+        },
+        .@"test" => @"test"(),
         .unknown => unreachable,
     }
 }
 
-fn @"test"(devices: []InputDevice) void {
-    for (devices) |*dev| {
-        std.debug.print("{s}:\n", .{dev.displayName()});
-        std.debug.print("  path: {s}\n", .{dev.path});
-        if (dev.id) |id| {
-            std.debug.print("  id:\n", .{});
-            std.debug.print("    bustype: {d}\n", .{id.bustype});
-            std.debug.print("    vendor: {d}\n", .{id.vendor});
-            std.debug.print("    product: {d}\n", .{id.product});
-            std.debug.print("    version: {d}\n", .{id.version});
-        } else {
-            std.debug.print("  id: unknown\n", .{});
-        }
-        std.debug.print("  physical location: {s}\n", .{dev.phys orelse "unknown"});
-        std.debug.print("\n", .{});
-    }
+fn @"test"() void {
 }

@@ -43,32 +43,8 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{
             .{
-            .name = "backend",
-            .module = backend_module,
-            },
-        },
-    });
-
-    const devices_cmd_module = b.createModule(.{
-        .root_source_file = b.path("src/commands/devices.zig"),
-        .target = target,
-        .optimize = optimize,
-        .imports = &.{
-            .{
-                .name = "device",
-                .module = device_module,
-            },
-        },
-    });
-
-    const monitor_cmd_module = b.createModule(.{
-        .root_source_file = b.path("src/commands/monitor.zig"),
-        .target = target,
-        .optimize = optimize,
-        .imports = &.{
-            .{
-                .name = "device",
-                .module = device_module,
+                .name = "backend",
+                .module = backend_module,
             },
         },
     });
@@ -79,13 +55,13 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{
             .{
-                .name = "devices",
-                .module = devices_cmd_module,
+                .name = "device",
+                .module = device_module,
             },
 
             .{
-                .name = "monitor",
-                .module = monitor_cmd_module,
+                .name = "backend",
+                .module = backend_module,
             },
         },
     });

@@ -1,5 +1,4 @@
 const std = @import("std");
-const c = @import("linux_input");
 const linux = std.os.linux;
 const posix = std.posix;
 const Allocator = std.mem.Allocator;

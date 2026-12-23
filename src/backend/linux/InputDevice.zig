@@ -1,5 +1,6 @@
 const std = @import("std");
 const c = @import("linux_input");
+const libevdev = @import("libevdev");
 const linux = std.os.linux;
 const posix = std.posix;
 const Allocator = std.mem.Allocator;
@@ -11,7 +12,7 @@ const Self = @This();
 
 name: ?[]const u8,
 path: []const u8,
-id:   ?c.input_id,
+id:   ?libevdev.input_id,
 phys: ?[]const u8,
 file: ?Io.File = null,
 kind: Kind = .unknown,
@@ -30,20 +31,20 @@ pub fn init(allocator: Allocator, io: Io, device_entry: std.Io.Dir.Entry) !Self 
     var name: ?[]const u8 = null;
     errdefer if (name) |n| allocator.free(n);
 
-    var result = linux.ioctl(file.handle, c.EVIOCGNAME(buf.len), @intFromPtr(&buf));
+    var result = linux.ioctl(file.handle, libevdev.EVIOCGNAME(buf.len), @intFromPtr(&buf));
     if (linux.errno(result) == .SUCCESS) {
         name = try allocator.dupe(u8, std.mem.sliceTo(buf[0..result], 0));
     }
 
-    var hardware_id: ?c.input_id = null;
-    var value: c.input_id = undefined;
-    result = linux.ioctl(file.handle, c.EVIOCGID, @intFromPtr(&value));
+    var hardware_id: ?libevdev.input_id = null;
+    var value: libevdev.input_id = undefined;
+    result = linux.ioctl(file.handle, libevdev.EVIOCGID, @intFromPtr(&value));
     if (linux.errno(result) == .SUCCESS) hardware_id = value;
 
     var phys: ?[]const u8 = null;
     errdefer if (phys) |p| allocator.free(p);
 
-    result = linux.ioctl(file.handle, c.EVIOCGPHYS(buf.len), @intFromPtr(&buf));
+    result = linux.ioctl(file.handle, libevdev.EVIOCGPHYS(buf.len), @intFromPtr(&buf));
     if (linux.errno(result) == .SUCCESS) {
         phys = try allocator.dupe(u8, std.mem.sliceTo(buf[0..result], 0));
     }
@@ -58,17 +59,17 @@ pub fn init(allocator: Allocator, io: Io, device_entry: std.Io.Dir.Entry) !Self 
 }
 
 fn getKind(file: Io.File) Kind {
-    const EvSet = std.bit_set.Array(usize, @intCast(c.EV_MAX+1));
-    const KeySet = std.bit_set.Array(usize, @intCast(c.KEY_MAX+1));
+    const EvSet = std.bit_set.Array(usize, @intCast(libevdev.EV_MAX+1));
+    const KeySet = std.bit_set.Array(usize, @intCast(libevdev.KEY_MAX+1));
     var ev_set: EvSet = .empty;
     var key_set: KeySet = .empty;
 
-    _ = linux.ioctl(file.handle, c.EVIOCGBIT(0, @sizeOf(EvSet)), @intFromPtr(&ev_set));
-    _ = linux.ioctl(file.handle, c.EVIOCGBIT(c.EV_KEY, @sizeOf(KeySet)), @intFromPtr(&key_set));
+    _ = linux.ioctl(file.handle, libevdev.EVIOCGBIT(0, @sizeOf(EvSet)), @intFromPtr(&ev_set));
+    _ = linux.ioctl(file.handle, libevdev.EVIOCGBIT(libevdev.EV_KEY, @sizeOf(KeySet)), @intFromPtr(&key_set));
 
-    if (ev_set.isSet(c.EV_KEY) and key_set.isSet(c.KEY_A) and key_set.isSet(c.KEY_Z)) {
+    if (ev_set.isSet(libevdev.EV_KEY) and key_set.isSet(libevdev.KEY_A) and key_set.isSet(libevdev.KEY_Z)) {
         return .keyboard;
-    } else if (ev_set.isSet(c.EV_ABS) or ev_set.isSet(c.EV_REL)) {
+    } else if (ev_set.isSet(libevdev.EV_ABS) or ev_set.isSet(libevdev.EV_REL)) {
         return .pointer;
     }
 
