@@ -20,7 +20,9 @@ pub fn main(init: std.process.Init) !void {
     defer _ = debug_allocator.deinit();
     const arena = init.arena.allocator();
     const io = init.io;
+    var stdin_reader = std.Io.File.stdin().reader(io, &.{});
     var stdout_writer = std.Io.File.stdout().writer(io, &.{});
+    const stdin = &stdin_reader.interface;
     const stdout = &stdout_writer.interface;
 
     var args = try init.minimal.args.toSlice(arena);
@@ -72,10 +74,30 @@ pub fn main(init: std.process.Init) !void {
             if (err == error.WriteFailed) return;
             return err;
         },
-        .@"test" => @"test"(),
+        .@"test" => @"test"(command_args, io, stdout, stdin, devices) catch |err| {
+            if (err == error.WriteFailed) return;
+            return err;
+        },
         .unknown => unreachable,
     }
 }
 
-fn @"test"() void {
+fn @"test"(args: []const []const u8,
+           io: std.Io,
+           stdout: *std.Io.Writer,
+           stdin: *std.Io.Reader,
+           devices: []InputDevice) !void {
+
+    const uidev = try VirtualDevice.init();
+    defer uidev.deinit();
+    if (args.len == 0) {
+        const time: i64 = 5;
+        std.debug.print("waiting {d} seconds\n", .{time});
+        try std.Io.sleep(io, std.Io.Duration.fromSeconds(time), .real);
+        try cmd.devices.run(args, stdout, devices);
+    } else if (std.mem.eql(u8, args[0], "wait")) {
+        var buf: [1]u8 = undefined;
+        std.debug.print("waiting for input", .{});
+        _ = try stdin.readSliceAll(&buf);
+    }
 }
