@@ -46,7 +46,7 @@ pub fn run(
             return err;
         };
 
-        const dev = &devices[event.device_index];
+        const dev = &devices[event.device_index.?];
 
         try stdout.print(
         "{s}: key code={d} {s}\n",

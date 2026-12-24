@@ -24,6 +24,7 @@ pub fn main(init: std.process.Init) !void {
     var stdout_writer = std.Io.File.stdout().writer(io, &.{});
     const stdin = &stdin_reader.interface;
     const stdout = &stdout_writer.interface;
+    _ = stdin;
 
     var args = try init.minimal.args.toSlice(arena);
     args = args[1..];
@@ -70,11 +71,11 @@ pub fn main(init: std.process.Init) !void {
             if (err == error.WriteFailed) return;
             return err;
         },
-        .emit => cmd.emit.run(command_args, stdout) catch |err| {
+        .emit => cmd.emit.run(command_args, io, stdout, devices) catch |err| {
             if (err == error.WriteFailed) return;
             return err;
         },
-        .@"test" => @"test"(command_args, io, stdout, stdin, devices) catch |err| {
+        .@"test" => @"test"(io, devices) catch |err| {
             if (err == error.WriteFailed) return;
             return err;
         },
@@ -82,22 +83,8 @@ pub fn main(init: std.process.Init) !void {
     }
 }
 
-fn @"test"(args: []const []const u8,
-           io: std.Io,
-           stdout: *std.Io.Writer,
-           stdin: *std.Io.Reader,
-           devices: []InputDevice) !void {
-
-    const uidev = try VirtualDevice.init();
-    defer uidev.deinit();
-    if (args.len == 0) {
-        const time: i64 = 5;
-        std.debug.print("waiting {d} seconds\n", .{time});
-        try std.Io.sleep(io, std.Io.Duration.fromSeconds(time), .real);
-        try cmd.devices.run(args, stdout, devices);
-    } else if (std.mem.eql(u8, args[0], "wait")) {
-        var buf: [1]u8 = undefined;
-        std.debug.print("waiting for input", .{});
-        _ = try stdin.readSliceAll(&buf);
-    }
+fn @"test"(io: std.Io, devices: []InputDevice) !void {
+    const kanata_copy = try VirtualDevice.init_kanata_copy(io, devices);
+    defer kanata_copy.deinit(io);
+    kanata_copy.print_info();
 }
