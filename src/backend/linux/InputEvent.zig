@@ -54,16 +54,25 @@ pub fn from_ram(raw: c.struct_input_event, device_index: usize) Self {
     };
 }
 
-pub fn create(kind: Kind, letter: Keys.Letters, state: KeyState) Self {
+pub fn create(kind: Kind, key: Keys, state: KeyState) Self {
     return .{
         .kind = kind,
-        .code = match(letter),
+        .code = match(key),
         .value = value_from_key_state(state),
     };
 }
 
 pub fn set_state(this: *Self, state: KeyState) void {
     this.value = value_from_key_state(state);
+}
+
+pub fn set_key(this: *Self, key: Keys) void {
+    this.code = match(key);
+}
+
+pub fn change(this:* Self, key: Keys, state: KeyState) void {
+    set_key(this, key);
+    set_state(this, state);
 }
 
 pub const Kind = enum {
@@ -82,63 +91,23 @@ pub const KeyState = enum {
 };
 
 pub const Keys = enum {
-    const Letters = enum {
-        a,
-        b,
-        c,
-        d,
-        e,
-        f,
-        g,
-        h,
-        i,
-        j,
-        k,
-        l,
-        m,
-        n,
-        o,
-        p,
-        q,
-        r,
-        s,
-        t,
-        u,
-        v,
-        w,
-        x,
-        y,
-        z,
-    };
+    a, b, c, d, e, f, g, h, i, j, k, l, m,
+    n, o, p, q, r, s, t, u, v, w, x, y, z,
+
+    space,
+    enter,
 };
 
-fn match(letter: Keys.Letters) u16 {
-    return switch(letter) {
-        .a => c.KEY_A,
-        .b => c.KEY_B,
-        .c => c.KEY_C,
-        .d => c.KEY_D,
-        .e => c.KEY_E,
-        .f => c.KEY_F,
-        .g => c.KEY_G,
-        .h => c.KEY_H,
-        .i => c.KEY_I,
-        .j => c.KEY_J,
-        .k => c.KEY_K,
-        .l => c.KEY_L,
-        .m => c.KEY_M,
-        .n => c.KEY_N,
-        .o => c.KEY_O,
-        .p => c.KEY_P,
-        .q => c.KEY_Q,
-        .r => c.KEY_R,
-        .s => c.KEY_S,
-        .t => c.KEY_T,
-        .u => c.KEY_U,
-        .v => c.KEY_V,
-        .w => c.KEY_W,
-        .x => c.KEY_X,
-        .y => c.KEY_Y,
+fn match(key: Keys) u16 {
+    return switch (key) {
+        .a => c.KEY_A, .b => c.KEY_B, .c => c.KEY_C, .d => c.KEY_D, .e => c.KEY_E,
+        .f => c.KEY_F, .g => c.KEY_G, .h => c.KEY_H, .i => c.KEY_I, .j => c.KEY_J,
+        .k => c.KEY_K, .l => c.KEY_L, .m => c.KEY_M, .n => c.KEY_N, .o => c.KEY_O,
+        .p => c.KEY_P, .q => c.KEY_Q, .r => c.KEY_R, .s => c.KEY_S, .t => c.KEY_T,
+        .u => c.KEY_U, .v => c.KEY_V, .w => c.KEY_W, .x => c.KEY_X, .y => c.KEY_Y,
         .z => c.KEY_Z,
+
+        .space => c.KEY_SPACE,
+        .enter => c.KEY_ENTER,
     };
 }

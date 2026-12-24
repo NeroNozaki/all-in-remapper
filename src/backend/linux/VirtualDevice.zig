@@ -67,12 +67,13 @@ pub fn init_kanata_copy(io: std.Io, devices: []InputDevice) !Self {
     var dev: ?*l.struct_libevdev = new() orelse return error.LibevdevInitFailed;
     defer free(dev);
 
-    const name: [*c]const u8 = "air (copy)";
-    l.libevdev_set_name(dev, name);
-
     var uidev: ?*l.struct_libevdev_uinput = null;
 
     _ = new_from_fd(kanata.file.?.handle, &dev);
+
+    const name: [*c]const u8 = "air (copy)";
+    l.libevdev_set_name(dev, name);
+
     _ = uinput_create_from_device(
         dev,
         l.LIBEVDEV_UINPUT_OPEN_MANAGED,
@@ -107,6 +108,13 @@ pub fn emit(this: *const Self, event: InputEvent) !void {
     err = l.libevdev_uinput_write_event(this.uidev, l.EV_SYN, l.SYN_REPORT, 0);
     if (err != 0)
         return error.InvalidEvent;
+}
+
+pub fn press_and_release(this: *const Self, key: InputEvent.Keys) !void {
+    var event = InputEvent.create(.key, key, .press);
+    try this.emit(event);
+    event.set_state(.release);
+    try this.emit(event);
 }
 
 fn create_virtual_device(uidev: ?*l.struct_libevdev_uinput,

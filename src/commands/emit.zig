@@ -13,9 +13,17 @@ pub fn run(args: []const []const u8,
     _ = stdout;
     const uidev = try VirtualDevice.init_kanata_copy(io, devices);
     defer uidev.deinit(io);
+    try std.Io.sleep(io, std.Io.Duration.fromSeconds(2), .real);
 
-    var event = InputEvent.create(.key, .i, .press);
-    try uidev.emit(event);
-    event.set_state(.release);
-    try uidev.emit(event);
+    try uidev.press_and_release(.i);
+    try uidev.press_and_release(.space);
+    try uidev.press_and_release(.l);
+    try uidev.press_and_release(.o);
+    try uidev.press_and_release(.v);
+    try uidev.press_and_release(.e);
+    try uidev.press_and_release(.space);
+    try uidev.press_and_release(.y);
+    try uidev.press_and_release(.o);
+    try uidev.press_and_release(.u);
+    try uidev.press_and_release(.enter);
 }
